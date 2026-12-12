@@ -18,8 +18,8 @@ Standard track · DataTalks.Club *Production AI Agents for Generative Media* · 
 - **Dataset source:** the public arXiv API (metadata is released under CC0). Pulled with a pinned,
   reproducible query by `scripts/fetch_arxiv.py` into `data/records.jsonl`.
 - **Schema:** `id` (arXiv id), `title`, `abstract`, `primary_category`, `authors`, `published`, `url`.
-- **Selection:** 25 papers each from `cs.CL`, `cs.LG`, `cs.CV` and `stat.ML`, submitted
-  1–30 Nov 2026 (100 total).
+- **Selection:** the first 25 papers submitted in November 2026 with primary category `cs.CL`,
+  `cs.LG`, `cs.CV` or `stat.ML` (100 total, all from 1–3 Nov 2026).
 - **Target batch size:** 100 records for image + speech, and a deterministic 10-record sample
   (`seed=42`) escalated to video.
 
@@ -82,7 +82,7 @@ That is well within a $5 capstone budget, leaving room for a second full run as 
 
 ## Next steps
 
-1. Fetch the records with `scripts/fetch_arxiv.py`.
+1. Fetch the records with `scripts/fetch_arxiv.py` (done: `data/records.jsonl`).
 2. Run one record end to end on Nebius once credits arrive.
 3. Run 10 records, measure real times, update the budget and SLO.
 4. Full batch, eval against the golden set, cost report, resume demo.
