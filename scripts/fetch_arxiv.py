@@ -32,15 +32,17 @@ def fetch(category: str, n: int) -> list[dict]:
         primary = e.find("arxiv:primary_category", NS).get("term")
         if primary != category:
             continue
-        out.append({
-            "id": e.find("a:id", NS).text.rsplit("/", 1)[-1].split("v")[0],
-            "title": " ".join(e.find("a:title", NS).text.split()),
-            "abstract": " ".join(e.find("a:summary", NS).text.split()),
-            "primary_category": primary,
-            "authors": [a.find("a:name", NS).text for a in e.findall("a:author", NS)],
-            "published": e.find("a:published", NS).text,
-            "url": e.find("a:id", NS).text,
-        })
+        out.append(
+            {
+                "id": e.find("a:id", NS).text.rsplit("/", 1)[-1].split("v")[0],
+                "title": " ".join(e.find("a:title", NS).text.split()),
+                "abstract": " ".join(e.find("a:summary", NS).text.split()),
+                "primary_category": primary,
+                "authors": [a.find("a:name", NS).text for a in e.findall("a:author", NS)],
+                "published": e.find("a:published", NS).text,
+                "url": e.find("a:id", NS).text,
+            }
+        )
         if len(out) == n:
             break
     return out
@@ -58,8 +60,7 @@ def main():
         print(f"{cat}: {len(got)}")
         records += got
     with open(args.out, "w") as f:
-        for r in records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
     print(f"wrote {len(records)} records to {args.out}")
 
 
