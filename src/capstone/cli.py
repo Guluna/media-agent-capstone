@@ -4,7 +4,7 @@ app = typer.Typer(help="Media agent capstone")
 
 
 @app.command()
-def run(records: str = "data/records.sample.jsonl", run_id: str = "dev"):
+def run(records: str = "data/records.jsonl", run_id: str = "dev"):
     """Run (or resume) a batch: records in, media out."""
     typer.echo(f"TODO: run {run_id} over {records}")
 

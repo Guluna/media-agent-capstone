@@ -4,17 +4,19 @@ Capstone project for the DataTalks.Club course
 [Production AI Agents for Generative Media](https://github.com/DataTalksClub/production-ai-agents-for-media-generation)
 (Standard track). Attempt 1 due **15 Jan 2027**.
 
-> Status: scaffold. The problem, records and models are still being chosen — see
-> [docs/proposal.md](docs/proposal.md).
+> Status: proposal done, pipeline in progress. See [docs/proposal.md](docs/proposal.md).
 
-## Problem
+## Problem: research paper explainers
 
-TODO: who needs the media, what each run produces, and what it helps them do.
+Students and researchers can't keep up with new arXiv papers. For each paper this agent makes a
+cover illustration, a 45-second spoken summary that only says what the abstract supports, and for a
+10-paper sample a 5-second animated clip to share. Records are 100 recent arXiv abstracts across
+cs.CL, cs.LG, cs.CV and stat.ML, fetched with a pinned query (`scripts/fetch_arxiv.py`).
 
 ## Architecture
 
 ```
-records (JSONL) → planner agent (LLM) → GPU tools (image / audio / video Jobs)
+arXiv abstracts (JSONL) → planner agent (LLM) → GPU tools (image / audio / video Jobs)
                 → judge → object storage (S3) → traces, metrics, SLO + cost report
 ```
 
@@ -30,7 +32,7 @@ records (JSONL) → planner agent (LLM) → GPU tools (image / audio / video Job
 
 ## Requirements checklist (peer-review rubric)
 
-- [ ] Problem description
+- [x] Problem description
 - [ ] System: records in, media out on Nebius Serverless AI, full batch
 - [ ] Agent with ≥ 2 tools orchestrating async GPU jobs (job IDs, persisted state)
 - [ ] Image generation → object storage
@@ -47,7 +49,7 @@ records (JSONL) → planner agent (LLM) → GPU tools (image / audio / video Job
 ```bash
 uv sync --extra dev
 cp .env.example .env   # fill in Nebius + S3 credentials
-uv run capstone run --records data/records.sample.jsonl --run-id dev
+uv run capstone run --records data/records.jsonl --run-id dev
 uv run capstone report --run-id dev
 uv run pytest
 ```

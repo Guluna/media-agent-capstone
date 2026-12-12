@@ -1,74 +1,88 @@
-# Capstone Proposal Template (One Page)
+# Capstone Proposal: Research Paper Explainers
 
-Copy this template to draft your capstone proposal at the end of Module 1. See the full [Capstone Project requirements](README.md) for the final submission checklist and peer-review rubric.
+Standard track · DataTalks.Club *Production AI Agents for Generative Media* · Attempt 1 due 15 Jan 2027
 
----
+## 1. Problem and User
 
-## Your Proposal
+- **Who is the user or audience?** Graduate students, researchers and data science practitioners who
+  can't keep up with the stream of new arXiv papers in their field, plus lab and newsletter editors
+  who share "papers of the week".
+- **What personalized media asset set does each run produce, and why does it matter?** For each paper:
+  a **cover illustration** that captures the core idea visually, a **45-second spoken summary**
+  (problem, method, key result) to listen to on the go, and for a 10-paper sample a **5-second
+  animated clip** for social posts. It turns a dense abstract into something you can skim, hear or share
+  in under a minute, and the narration only says what the abstract supports.
 
-### 1. Problem and User
-- **Who is the user or audience?**
-- **What personalized media asset set does each run produce, and why does it matter?**
+## 2. Input Records (`JSONL`)
 
-### 2. Input Records (`CSV` or `JSONL`)
-- **Dataset source (synthetic or your own records):**
-- **Schema (`id` column + required fields):**
-- **Target batch size for the capstone:** 100 records for image/audio, 10 sampled records for video.
+- **Dataset source:** the public arXiv API (metadata is released under CC0). Pulled with a pinned,
+  reproducible query by `scripts/fetch_arxiv.py` into `data/records.jsonl`.
+- **Schema:** `id` (arXiv id), `title`, `abstract`, `primary_category`, `authors`, `published`, `url`.
+- **Selection:** 25 papers each from `cs.CL`, `cs.LG`, `cs.CV` and `stat.ML`, submitted
+  1–30 Nov 2026 (100 total).
+- **Target batch size:** 100 records for image + speech, and a deterministic 10-record sample
+  (`seed=42`) escalated to video.
 
-### 3. GPU Media Models (At Least Two Modalities)
-| Role | Exact Model ID & Revision | Modality | Target GPU & Preset | Licence Link |
-|---|---|---|---|---|
-| Model 1 | | | | |
-| Model 2 | | | | |
-| Optional Model 3 | | | | |
+## 3. GPU Media Models
 
-### 4. Pipeline & Quality Checks
-- **Brief → Planner (LLM) → GPU Tools → Judge/Checks → Object Storage:**
-- **Which step runs asynchronously (Job or ticketed video generation)?**
-- **Two observable acceptance criteria the judge/check will enforce before accepting an asset:**
-  1.
-  2.
-
-### 5. Initial Budget Estimate (Using the Lesson 1.5 Cost Model)
-- **GPU hourly rate (`$/h`) and source link:**
-- **Marginal cost per asset (`c = rate × t_gen`) for each model:**
-- **Fixed startup + load overhead (`F = rate × (t_start + t_ready)`) per worker run:**
-- **Estimated total GPU cost for the capstone batch (100 image/speech records + 10 video records + ~20% retry allowance):**
-
----
-
-## Filled Example: Personalized Holiday Storybook Factory
-
-### 1. Problem and User
-Parents and community organizers running a holiday gift drive want to send every child a personalized illustrated gift card, a warm spoken voice greeting, and a short animated keepsake clip based on their wishlist.
-
-### 2. Input Records (`CSV` or `JSONL`)
-- **Dataset:** `data/kids_100.csv` (synthetic child profiles, no real personal data).
-- **Columns:** `id`, `name`, `age`, `wishlist`, `style`.
-- **Batch size:** 100 records for `image` + `speech`, with a deterministic 10-record sample (`seed=42`) escalated to `video`.
-
-### 3. GPU Media Models
 | Role | Exact Model ID & Revision | Modality | Target GPU & Preset | Licence Link |
 |---|---|---|---|---|
 | `image` | `Efficient-Large-Model/Sana_1600M_1024px_diffusers` (`ac0da2ff...`) | Text-to-image (`1024x1024` PNG) | `gpu-l40s-a` (`1gpu-8vcpu-32gb`) | [Apache-2.0](https://huggingface.co/Efficient-Large-Model/Sana_1600M_1024px_diffusers/blob/main/LICENSE) |
-| `speech` | `hexgrad/Kokoro-82M` (`f3ff3571...`) | Text-to-speech (`MP3` narration) | `gpu-l40s-a` (`1gpu-8vcpu-32gb`) | [Apache-2.0](https://huggingface.co/hexgrad/Kokoro-82M) |
-| `video` | `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (`b8fff731...`) | Image/Text-to-video (`832x480` MP4, 5 s) | `gpu-l40s-a` (`1gpu-8vcpu-32gb`) | [Apache-2.0](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) |
+| `speech` | `hexgrad/Kokoro-82M` (`f3ff3571...`) | Text-to-speech (`MP3`, ~45 s) | `gpu-l40s-a` (`1gpu-8vcpu-32gb`) | [Apache-2.0](https://huggingface.co/hexgrad/Kokoro-82M) |
+| `video` | `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (`b8fff731...`) | Image+text-to-video (`832x480` MP4, 5 s) | `gpu-l40s-a` (`1gpu-8vcpu-32gb`) | [Apache-2.0](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) |
 
-### 4. Pipeline & Quality Checks
-1. **Plan (`llm`):** Generates structured JSON with card copy, `image_prompt`, `speech_text`, and `motion_prompt`.
-2. **Keyframe (`image`) + Judge:** Renders the `1024x1024` illustration and checks two criteria: (a) the requested hero wishlist object is clearly visible, and (b) the image contains no readable text or watermarks. Failed keyframes retry up to 2 times.
-3. **Narration (`speech`):** Synthesizes the voice greeting with Kokoro-82M once the image passes.
-4. **Animation (`video`, async Job):** Runs asynchronously as a GPU Job on the 10 sampled records whose keyframe passed the judge.
+The planner and judge are LLM calls on Nebius Token Factory through the OpenAI-compatible API (model
+pinned in config). Full revision hashes get pinned in code once the workers are deployed.
 
-### 5. Initial Budget Estimate (`gpu-l40s-a` at `$1.5484/h`, `rate = $0.0004301/s`)
-Using the Module 1 L40S baseline measurements (`[measured: 2026-11-02, gpu-l40s-a, 1gpu-8vcpu-32gb, eu-north1]`):
-- **100 images (+ 20% retries = 120 generations) across 2 shard Jobs:**
-  - Fixed cost `2 × F_image = 2 × $0.1140 = $0.2280`
-  - Marginal cost `120 × c_image = 120 × ($0.0004301 × 4.42 s) = $0.2281`
-- **100 voice clips across 1 shard Job:**
-  - Fixed cost `1 × F_speech = $0.1042`
-  - Marginal cost `100 × c_speech = 100 × ($0.0004301 × 1.88 s) = $0.0809`
-- **10 videos across 2 shard Jobs:**
-  - Fixed cost `2 × F_video = 2 × ($0.0004301 × 722.20 s) = $0.6212`
-  - Marginal cost `10 × c_video = 10 × ($0.0004301 × 157.49 s) = $0.6774`
-- **Estimated total GPU compute for the full capstone batch:** `~$1.94` (well within a `$5.00` capstone run budget).
+## 4. Pipeline & Quality Checks
+
+**Abstract → Planner (LLM) → GPU tools → Judge → Object storage (S3)**
+
+1. **Plan (`llm`):** reads the abstract and returns structured JSON: `claims` (3–5 short factual
+   claims taken from the abstract), `narration` (~110 words built only from those claims),
+   `image_prompt` (a visual metaphor for the method, no text) and `motion_prompt`.
+2. **Narration judge (`llm`):** checks every sentence of `narration` against the abstract. Any
+   unsupported claim triggers a re-plan (max 2 retries).
+3. **Cover (`image` tool, shard Job):** renders the illustration, then the image judge checks it.
+   Failed covers retry up to 2 times.
+4. **Narration (`speech` tool, shard Job):** synthesizes the MP3 once the script passes.
+5. **Animation (`video` tool, async Job):** runs as a ticketed GPU Job for the 10 sampled papers whose
+   cover passed. The agent submits it, stores the job ID and polls without blocking.
+6. **State and resume:** every (record, step) gets a status and job ID in `state/<run_id>.db`. On
+   restart the agent skips `done` steps and re-polls `submitted` job IDs instead of resubmitting.
+
+**Two acceptance criteria the judge enforces:**
+1. **Faithfulness:** every sentence in the narration is supported by the abstract (no invented numbers,
+   datasets or claims). Golden set: 20 narrations labelled faithful/unfaithful by hand, compared with
+   the judge's verdicts.
+2. **Clean cover:** the illustration has no readable text, fake charts, logos or watermarks, and it
+   depicts the `image_prompt` subject.
+
+**Agent tools (≥ 2):** `submit_image_job`, `submit_speech_job`, `submit_video_job`, `get_job_status`,
+`judge_asset`.
+
+**SLO (per run, starting targets):** success rate ≥ 95%, p95 time per asset ≤ 120 s for image +
+speech, cost per accepted asset ≤ $0.03. Revisit after the first 10-record run.
+
+## 5. Initial Budget Estimate (`gpu-l40s-a` at `$1.5484/h`, `rate = $0.0004301/s`)
+
+Uses the course's Module 1 L40S baseline measurements. The speech time is an assumption, scaled up
+from the course's short greeting (1.88 s) to a 45-second narration, and will be re-measured.
+
+| Step | Fixed `F` | Marginal `c × n` | Subtotal |
+|---|---|---|---|
+| 100 covers + 20% retries = 120 generations, 2 shard Jobs | 2 × $0.1140 = $0.2280 | 120 × ($0.0004301 × 4.42 s) = $0.2281 | $0.456 |
+| 100 narrations, 1 shard Job (assume ~8 s each) | 1 × $0.1042 | 100 × ($0.0004301 × 8 s) = $0.3441 | $0.448 |
+| 10 videos, 2 shard Jobs | 2 × ($0.0004301 × 722.20 s) = $0.6212 | 10 × ($0.0004301 × 157.49 s) = $0.6774 | $1.299 |
+| Planner + judges (LLM, ~400 calls) | — | estimate | ~$0.30 |
+| **Total** | | | **~$2.50** |
+
+That is well within a $5 capstone budget, leaving room for a second full run as the resume proof
+(kill mid-batch, restart, show that no finished step is redone).
+
+## Next steps
+
+1. Fetch the records with `scripts/fetch_arxiv.py`.
+2. Run one record end to end on Nebius once credits arrive.
+3. Run 10 records, measure real times, update the budget and SLO.
+4. Full batch, eval against the golden set, cost report, resume demo.
